@@ -200,6 +200,8 @@ object kiln_editor : world.window {
 		load_kiln
 		show_all
 		on_frame step
+		// (a modeller, not a game: nothing drawn while it's only looked at)
+		rest_when_idle true
 	}
 
 	// ---- the scene, drawn
@@ -1139,6 +1141,7 @@ object kiln_editor : world.window {
 		look_round
 		if Playing {
 			play_on
+			wake   // (it moves on its own: frames kept coming)
 		}
 		if Adding {
 			choose_shape

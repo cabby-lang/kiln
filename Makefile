@@ -40,6 +40,15 @@ test:
 	tests/run.sh $(CABBY) run
 	tests/run.sh $(CABBY) compile
 
+# Kiln as a Mac app (Kiln.app: its icon in Launchpad, the Dock and
+# Spotlight), made by Cabby's cabby-mac-app; make install on a Mac puts it
+# in /Applications (APPLICATIONS=~/Applications: your own alone)
+APPLICATIONS ?= /Applications
+# (beside the cabby it's built with, if that's Cabby's own folder; else installed)
+CABBY_MAC_APP ?= $(if $(wildcard $(dir $(CABBY))tools/cabby-mac-app),$(dir $(CABBY))tools/cabby-mac-app,cabby-mac-app)
+Kiln.app: kiln icons/kiln.svg
+	$(CABBY_MAC_APP) Kiln ./kiln icons/kiln.svg --files "To open and save your files there."
+
 install: kiln
 	install -d $(DESTDIR)$(BINDIR) $(DESTDIR)$(DATADIR)/applications $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps
 	install -m 755 kiln $(DESTDIR)$(BINDIR)/kiln
@@ -48,13 +57,24 @@ install: kiln
 	install -m 644 icons/kiln.svg $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/kiln.svg
 	@$(CACHES)
 	@echo "Kiln installed: $(BINDIR)/kiln, and in $(DATADIR) its launcher and icon"
+ifeq ($(shell uname -s),Darwin)
+	@# (on a Mac: Kiln.app in Applications, opened from Launchpad and the Dock)
+	@# (with a Cabby that has cabby-mac-app, 1.114 or newer: else said, and left)
+	@if command -v $(CABBY_MAC_APP) > /dev/null 2>&1; then \
+		$(MAKE) Kiln.app && mkdir -p $(DESTDIR)$(APPLICATIONS) && rm -rf $(DESTDIR)$(APPLICATIONS)/Kiln.app && \
+		cp -R Kiln.app $(DESTDIR)$(APPLICATIONS)/Kiln.app && \
+		echo "Kiln is in $(APPLICATIONS): open it from Launchpad or Spotlight (and keep it in the Dock)"; \
+	else echo "No Kiln.app: this Cabby hasn't cabby-mac-app (it's in 1.114 and newer)"; fi
+endif
 
 uninstall:
+	rm -rf $(DESTDIR)$(APPLICATIONS)/Kiln.app
 	rm -f $(DESTDIR)$(BINDIR)/kiln $(DESTDIR)$(DATADIR)/applications/kiln.desktop \
 		$(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/kiln.svg
 	@$(CACHES)
 
 clean:
 	rm -f kiln
+	rm -rf Kiln.app
 
 .PHONY: all test install uninstall clean
